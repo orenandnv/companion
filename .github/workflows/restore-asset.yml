@@ -1,0 +1,35 @@
+name: Restaurar asset binário
+
+on:
+  push:
+    paths:
+      - '.build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: restore-asset
+  cancel-in-progress: true
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decodificar fragmento (base64 + gzip)
+        run: |
+          set -euo pipefail
+          test -s .build/console.js.b64
+          base64 -d .build/console.js.b64 | gunzip > site/assets/console.js
+          echo "bytes=$(wc -c < site/assets/console.js)"
+          sha256sum site/assets/console.js
+      - name: Commitar arquivo restaurado
+        run: |
+          set -euo pipefail
+          git config user.name "companion-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/assets/console.js
+          git commit -m "Console dos painéis (decodificado do fragmento binário)"
+          git push
